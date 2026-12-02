@@ -1,7 +1,7 @@
 import { relative } from 'node:path';
 import { type Command, Option } from 'commander';
 import { loadProject } from '../core/config.js';
-import { type GenerateOptions, planGenerate, writeGenerated } from '../core/generate.js';
+import { formatGenerated, type GenerateOptions, planGenerate, writeGenerated } from '../core/generate.js';
 import { NskError } from '../errors.js';
 import { findTemplate } from '../templates.js';
 import { formatExamples, type Messages } from '../i18n.js';
@@ -25,7 +25,7 @@ export function registerGenerate(program: Command, t: Messages): void {
     .option('--record-type <type>', t.generate.recordType)
     .option('--force', t.generate.force, false)
     .addHelpText('after', formatExamples(t.help.examples, t.generate.examples))
-    .action((templateId: string, name: string, options: Options) => {
+    .action(async (templateId: string, name: string, options: Options) => {
       const template = findTemplate(templateId);
       if (!template) {
         throw new NskError(`Unknown template "${templateId}".`, 'Run "nsk templates list" to see the available ones.');
@@ -40,5 +40,6 @@ export function registerGenerate(program: Command, t: Messages): void {
       );
       writeGenerated(files, options.force);
       for (const file of files) console.log(`✔ Created ${relative(cwd, file.path)}`);
+      if (await formatGenerated(files, project.root)) console.log('✔ Formatted with Biome');
     });
 }

@@ -78,7 +78,9 @@ export function registerInit(program: Command, t: Messages, version: string): vo
       console.log(`  cd ${relative(cwd, dir)}`);
       if (!options.install) console.log('  npm install');
       console.log('  suitecloud account:setup');
-      console.log('  nsk generate user-event-script ue_example');
+      // The standard template keeps entry points in App/_EntryPoints; the others start with an empty source folder.
+      const entryDir = options.template === DEFAULT_PROJECT_TEMPLATE ? ' --dir App/_EntryPoints' : '';
+      console.log(`  nsk generate user-event-script ue_example${entryDir}`);
       console.log('  nsk doctor');
     });
 }

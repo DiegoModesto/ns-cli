@@ -4,8 +4,8 @@
  * @NModuleScope SameAccount
  */
 
-import { EntryPoints } from 'N/types';
 import * as log from 'N/log';
+import type { EntryPoints } from 'N/types';
 
 export const run: EntryPoints.SDFInstallation.run = (context) => {
     // context.fromVersion / context.toVersion

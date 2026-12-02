@@ -4,7 +4,7 @@
  * @NModuleScope SameAccount
  */
 
-import { EntryPoints } from 'N/types';
 import * as log from 'N/log';
+import type { EntryPoints } from 'N/types';
 
 export const onAction: EntryPoints.WorkflowAction.onAction = (context) => {};

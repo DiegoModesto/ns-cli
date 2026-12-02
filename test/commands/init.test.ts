@@ -56,6 +56,7 @@ describe('runInit', () => {
 
     const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
     expect(pkg.scripts.build).toBe('nsk build');
+    expect(pkg.scripts.validate).toBe('nsk validate');
     expect(pkg.devDependencies).toHaveProperty('typescript');
     expect(pkg.devDependencies).not.toHaveProperty('@diegomodesto/ns');
     expect(readFileSync(join(dir, 'rollup.config.mjs'), 'utf8')).toContain("const outDir = 'src/FileCabinet/SuiteScripts/Demo';");

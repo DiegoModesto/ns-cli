@@ -1,4 +1,5 @@
-import { relative } from 'node:path';
+import { existsSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import type { Command } from 'commander';
 import { loadProject } from '../core/config.js';
 import { SuiteCloud } from '../core/suitecloud.js';
@@ -59,9 +60,26 @@ export async function runChecks(cwd: string, suitecloud = new SuiteCloud(cwd)): 
           ok: true,
         }
       : { label: 'TypeScript', value: 'not configured (JavaScript only)', ok: true },
+    dependenciesCheck(project.root, Boolean(project.typescript)),
     project.authId
       ? { label: 'Auth ID', value: project.authId, ok: true }
       : { label: 'Auth ID', value: 'not set', ok: false, hint: 'Run "suitecloud account:setup" in the project folder.' },
   );
   return checks;
+}
+
+/**
+ * TypeScript projects need their devDependencies (typescript, @hitc/netsuite-types…) to build: without "npm install"
+ * the build fails with "Cannot find module 'N/...'". Projects without a package.json have nothing to install.
+ */
+export function dependenciesCheck(root: string, typescript: boolean): Check {
+  if (!existsSync(join(root, 'package.json'))) {
+    return { label: 'Dependencies', value: 'no package.json', ok: true };
+  }
+  const installed = typescript
+    ? existsSync(join(root, 'node_modules', 'typescript', 'package.json'))
+    : existsSync(join(root, 'node_modules'));
+  return installed
+    ? { label: 'Dependencies', value: 'installed (node_modules)', ok: true }
+    : { label: 'Dependencies', value: 'not installed', ok: false, hint: 'Run "npm install" in the project folder.' };
 }

@@ -58,10 +58,11 @@ Run it inside a SuiteCloud project (from any subfolder):
 ✔ Config           defaults (no ns.config.json)
 ✔ FileCabinet      src/FileCabinet
 ✔ TypeScript       src/Source → src/FileCabinet/SuiteScripts (tsconfig.json)
+✔ Dependencies     installed (node_modules)
 ✔ Auth ID          sandbox
 ```
 
-It exits with code `1` when something is missing (CLI not installed, invalid `ns.config.json`, account not set up).
+It exits with code `1` when something is missing (CLI not installed, project dependencies not installed, invalid `ns.config.json`, account not set up).
 
 ### Interactive mode
 
@@ -117,7 +118,7 @@ The `.js` files go to a folder named after the project in PascalCase: `nsk init 
 
 In JavaScript, `standard` has the same layout and example in `src/FileCabinet/SuiteScripts/<ProjectName>/App`, tests in `test/*.test.js` (`loadScript()` from `test/amd.js` loads the AMD file and passes the `test/mocks/N` mocks as its dependencies), Biome, `.vscode/` and CI (lint and tests). `minimal` only has `package.json` with the `nsk` scripts.
 
-`standard` scripts: `npm test`, `npm run typecheck` (scripts and tests), `npm run lint`, `npm run format`, plus `build`, `watch`, `upload` and `deploy`. After `nsk generate`, run `npm run format` to bring the file in line with Biome (the unused-parameters rule is off, since entry points always receive `context`). Linting uses Biome instead of ESLint because `typescript-eslint` does not work with TypeScript 7 yet.
+`standard` scripts: `npm test`, `npm run typecheck` (scripts and tests), `npm run lint`, `npm run format`, plus `build`, `watch`, `upload` and `deploy`. `nsk generate` already formats the new file with the project's Biome (when the project has a `biome.json` and Biome installed), so it passes `npm run lint` right away; the only warning that may remain is the `N/log` import you have not used yet. The unused-parameters rule is off, since entry points always receive `context`. Linting uses Biome instead of ESLint because `typescript-eslint` does not work with TypeScript 7 yet.
 
 In tests, every `N/<module>` import loads `test/mocks/N/<module>.ts` (set up in `vitest.config.mjs`), so you control NetSuite with `vi.mocked(search.create).mockReturnValue(...)`. When a script uses a module with no mock yet, add the file exporting `vi.fn()` for the functions it uses.
 

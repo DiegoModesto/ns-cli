@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { NskError } from '../errors.js';
+import { execaRunner, type Runner } from './exec.js';
 import { findTemplate, readTemplate, renderTemplate, type Template } from '../templates.js';
 import type { Project } from './config.js';
 import { isInside, type PathApi, resolveUploadTarget } from './paths.js';
@@ -134,4 +135,25 @@ export function writeGenerated(files: GeneratedFile[], force: boolean): void {
     mkdirSync(path.dirname(file.path), { recursive: true });
     writeFileSync(file.path, file.content);
   }
+}
+
+/** Biome config files the project may use; the formatter only runs when one exists. */
+const BIOME_CONFIGS = ['biome.json', 'biome.jsonc'];
+
+/**
+ * Formats the generated scripts with the project's own Biome (the `standard` project template ships one), so a freshly
+ * generated file already passes `npm run lint`. Does nothing when the project has no Biome; a formatter failure never
+ * fails the command (the files were already written). Returns true when the files were formatted.
+ */
+export async function formatGenerated(files: GeneratedFile[], root: string, runner: Runner = execaRunner): Promise<boolean> {
+  const scripts = files.map((file) => file.path).filter((file) => /\.(ts|js)$/.test(file));
+  if (scripts.length === 0) return false;
+  const hasConfig = BIOME_CONFIGS.some((name) => existsSync(path.join(root, name)));
+  const hasBiome = existsSync(path.join(root, 'node_modules', '@biomejs', 'biome', 'package.json'));
+  if (!hasConfig || !hasBiome) return false;
+  const result = await runner('biome', ['check', '--write', ...scripts.map((file) => path.relative(root, file))], {
+    cwd: root,
+    stdio: 'pipe',
+  });
+  return result.exitCode === 0;
 }

@@ -140,6 +140,7 @@ function packageJson(name: string, nskVersion: string | undefined) {
       watch: 'nsk watch',
       upload: 'nsk upload',
       deploy: 'nsk deploy',
+      validate: 'nsk validate',
       typecheck: 'tsc -p tsconfig.json',
     },
     devDependencies: { ...nsk, ...DEV_DEPENDENCIES },

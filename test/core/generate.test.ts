@@ -1,8 +1,14 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path, { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
-import { type GenerateOptions, normalizeScriptId, planGenerate, writeGenerated } from '../../src/core/generate.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  formatGenerated,
+  type GenerateOptions,
+  normalizeScriptId,
+  planGenerate,
+  writeGenerated,
+} from '../../src/core/generate.js';
 import { NskError } from '../../src/errors.js';
 import { findTemplate, readTemplate } from '../../src/templates.js';
 
@@ -127,5 +133,53 @@ describe('writeGenerated', () => {
     writeGenerated(files, true);
     expect(readFileSync(existing, 'utf8')).toBe('new');
     expect(readFileSync(join(dir, 'deep', 'b.ts'), 'utf8')).toBe('b');
+  });
+});
+
+describe('formatGenerated', () => {
+  let dir: string;
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  function projectWith(options: { config: boolean; biome: boolean }): string {
+    dir = mkdtempSync(join(tmpdir(), 'nsk-format-'));
+    if (options.config) writeFileSync(join(dir, 'biome.json'), '{}');
+    if (options.biome) {
+      mkdirSync(join(dir, 'node_modules', '@biomejs', 'biome'), { recursive: true });
+      writeFileSync(join(dir, 'node_modules', '@biomejs', 'biome', 'package.json'), '{}');
+    }
+    return dir;
+  }
+
+  const ok = async () => ({ exitCode: 0, stdout: '', stderr: '' });
+
+  it("runs the project's Biome on the generated scripts only", async () => {
+    const root = projectWith({ config: true, biome: true });
+    const runner = vi.fn(ok);
+    const files = [
+      { path: join(root, 'src', 'Source', 'ue.ts'), content: '' },
+      { path: join(root, 'src', 'Objects', 'customscript_ue.xml'), content: '' },
+    ];
+    await expect(formatGenerated(files, root, runner)).resolves.toBe(true);
+    expect(runner).toHaveBeenCalledWith('biome', ['check', '--write', join('src', 'Source', 'ue.ts')], {
+      cwd: root,
+      stdio: 'pipe',
+    });
+  });
+
+  it('does nothing without a Biome config or without Biome installed', async () => {
+    const runner = vi.fn(ok);
+    const file = (root: string) => [{ path: join(root, 'ue.ts'), content: '' }];
+    let root = projectWith({ config: false, biome: true });
+    await expect(formatGenerated(file(root), root, runner)).resolves.toBe(false);
+    rmSync(root, { recursive: true, force: true });
+    root = projectWith({ config: true, biome: false });
+    await expect(formatGenerated(file(root), root, runner)).resolves.toBe(false);
+    expect(runner).not.toHaveBeenCalled();
+  });
+
+  it('reports false when Biome fails, without throwing', async () => {
+    const root = projectWith({ config: true, biome: true });
+    const runner = vi.fn(async () => ({ exitCode: 1, stdout: '', stderr: 'boom' }));
+    await expect(formatGenerated([{ path: join(root, 'ue.ts'), content: '' }], root, runner)).resolves.toBe(false);
   });
 });

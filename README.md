@@ -58,10 +58,11 @@ Rode dentro de um projeto SuiteCloud (em qualquer subpasta):
 ✔ Config           defaults (no ns.config.json)
 ✔ FileCabinet      src/FileCabinet
 ✔ TypeScript       src/Source → src/FileCabinet/SuiteScripts (tsconfig.json)
+✔ Dependencies     installed (node_modules)
 ✔ Auth ID          sandbox
 ```
 
-Termina com código `1` se algo estiver faltando (CLI não instalado, `ns.config.json` inválido, conta não configurada).
+Termina com código `1` se algo estiver faltando (CLI não instalado, dependências do projeto não instaladas, `ns.config.json` inválido, conta não configurada).
 
 ### Modo interativo
 
@@ -117,7 +118,7 @@ Os `.js` ficam em uma pasta com o nome do projeto em PascalCase: `nsk init meu-p
 
 Em JavaScript, o `standard` traz a mesma estrutura e o mesmo exemplo em `src/FileCabinet/SuiteScripts/<NomeDoProjeto>/App`, testes em `test/*.test.js` (o `loadScript()` de `test/amd.js` carrega o arquivo AMD e entrega os mocks de `test/mocks/N` como dependências), Biome, `.vscode/` e CI (lint e testes). O `minimal` traz só o `package.json` com os scripts do `nsk`.
 
-Scripts do `standard`: `npm test`, `npm run typecheck` (scripts e testes), `npm run lint`, `npm run format`, além de `build`, `watch`, `upload` e `deploy`. Depois de um `nsk generate`, rode `npm run format` para ajustar o arquivo ao estilo do Biome (a regra de parâmetros não usados fica desligada, porque os entry points sempre recebem `context`). O lint usa Biome em vez de ESLint porque o `typescript-eslint` ainda não funciona com o TypeScript 7.
+Scripts do `standard`: `npm test`, `npm run typecheck` (scripts e testes), `npm run lint`, `npm run format`, além de `build`, `watch`, `upload` e `deploy`. O `nsk generate` já formata o arquivo novo com o Biome do projeto (quando o projeto tem `biome.json` e o Biome instalado), então ele passa no `npm run lint` logo de cara; o único aviso que pode sobrar é o import de `N/log` ainda não usado. A regra de parâmetros não usados fica desligada, porque os entry points sempre recebem `context`. O lint usa Biome em vez de ESLint porque o `typescript-eslint` ainda não funciona com o TypeScript 7.
 
 Nos testes, todo import de `N/<módulo>` carrega `test/mocks/N/<módulo>.ts` (configurado no `vitest.config.mjs`), então dá para controlar o NetSuite com `vi.mocked(search.create).mockReturnValue(...)`. Quando um script usar um módulo sem mock, crie o arquivo exportando `vi.fn()` para as funções usadas.
 

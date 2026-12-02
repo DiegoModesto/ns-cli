@@ -145,7 +145,11 @@ const BIOME_CONFIGS = ['biome.json', 'biome.jsonc'];
  * generated file already passes `npm run lint`. Does nothing when the project has no Biome; a formatter failure never
  * fails the command (the files were already written). Returns true when the files were formatted.
  */
-export async function formatGenerated(files: GeneratedFile[], root: string, runner: Runner = execaRunner): Promise<boolean> {
+export async function formatGenerated(
+  files: GeneratedFile[],
+  root: string,
+  runner: Runner = execaRunner,
+): Promise<boolean> {
   const scripts = files.map((file) => file.path).filter((file) => /\.(ts|js)$/.test(file));
   if (scripts.length === 0) return false;
   const hasConfig = BIOME_CONFIGS.some((name) => existsSync(path.join(root, name)));
